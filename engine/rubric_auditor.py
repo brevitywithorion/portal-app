@@ -205,6 +205,9 @@ class RubricAuditor:
         placeholders = {"none", "n/a", "nil", "no missing items", "no issues",
                         "no issues found", "no formatting issues"}
 
+        def strip_list_prefix(line: str) -> str:
+            return re.sub(r'^(?:[-•]+\s*|\*(?!\*)\s*|\d+[.)](?:\s+|$))', '', line.strip()).strip()
+
         def meaningful_item(line):
             return bool(line) and line.rstrip(".").strip().casefold() not in placeholders
 
@@ -213,7 +216,7 @@ class RubricAuditor:
         missing_items = []
         if missing_block:
             for line in missing_block.group(1).strip().split("\n"):
-                line = line.strip().lstrip("-").strip()
+                line = strip_list_prefix(line)
                 if meaningful_item(line):
                     missing_items.append(line)
 
@@ -222,7 +225,7 @@ class RubricAuditor:
         formatting_issues = []
         if fmt_block:
             for line in fmt_block.group(1).strip().split("\n"):
-                line = line.strip().lstrip("-").strip()
+                line = strip_list_prefix(line)
                 if meaningful_item(line):
                     formatting_issues.append(line)
 
