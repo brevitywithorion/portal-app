@@ -9,7 +9,7 @@ import config
 from core.auth import OdoCustAuth, AuthenticationError
 from core.extractor import OdoCustExtractor
 from core.database import Database
-from core.models import AcademicActivity, Course, NotificationRecord, PriorityLevel, SubmissionStatus
+from core.models import AcademicActivity, ActivityType, Course, NotificationRecord, PriorityLevel, SubmissionStatus
 from engine.priority import PriorityClassifier
 from engine.deadline import DeadlineEngine
 from engine.downloader import DocumentDownloader
@@ -362,9 +362,14 @@ class AcademicMonitorAgent:
         # If current time is past the target summary time, send it!
         if (now_time.hour > target_hour) or (now_time.hour == target_hour and now_time.minute >= target_min):
             all_activities = self.db.get_all_activities()
-            upcoming = [a for a in all_activities if a.deadline and 0 <= (a.remaining_hours or 0) <= 72 and a.submission_status not in (SubmissionStatus.SUBMITTED, SubmissionStatus.GRADED)]
-            unsubmitted = [a for a in all_activities if a.activity_type in (ActivityType.ASSIGNMENT, ActivityType.PROJECT) and a.submission_status not in (SubmissionStatus.SUBMITTED, SubmissionStatus.GRADED)]
-            submitted = [a for a in all_activities if a.submission_status in (SubmissionStatus.SUBMITTED, SubmissionStatus.GRADED)]
+            completed_statuses = (
+                SubmissionStatus.SUBMITTED,
+                SubmissionStatus.LATE_SUBMITTED,
+                SubmissionStatus.GRADED,
+            )
+            upcoming = [a for a in all_activities if a.deadline and 0 <= (a.remaining_hours or 0) <= 72 and a.submission_status not in completed_statuses]
+            unsubmitted = [a for a in all_activities if a.activity_type in (ActivityType.ASSIGNMENT, ActivityType.PROJECT) and a.submission_status not in completed_statuses]
+            submitted = [a for a in all_activities if a.submission_status in completed_statuses]
 
             summary_msg = NotificationFormatter.format_daily_summary(
                 new_items=new_items,
